@@ -1,2 +1,153 @@
-# reptil
-catalogos
+# **CATÁLOGO DE RAZAS DE REPTILES**
+
+## **Descripción del Catálogo**
+
+El catálogo de razas de reptiles es una estructura que permite organizar la información taxonómica, las características de cada especie o raza, sus requerimientos ambientales y su estatus de conservación.
+
+Este catálogo se diseñó para:
+
+- **Autocompletar datos dependientes:** al elegir una raza, se muestran automáticamente sus características, estatus y requerimientos.  
+- **Evitar redundancia:** cada dato se almacena en una tabla específica y se relaciona mediante llaves foráneas.
+
+El catálogo se implementa principalmente en las tablas **`Clasificación`** y **`Raza`**, que son la base para organizar la jerarquía.
+
+---
+
+## **INCORPORACIÓN A LA BASE DE DATOS**
+
+### Tabla `Clasificación`
+Agrupa reptiles por niveles taxonómicos (Clase, Orden, Suborden, Tipo).  
+Si estos datos estuvieran directamente en la tabla `Raza`, se repetirían para cada reptil, generando redundancia.
+
+---
+
+### Tabla `Raza`
+Representa cada reptil específico.  
+Se relaciona con:
+- **`Clasificación`** para conocer su grupo taxonómico.  
+- **`Estatus`** para saber su nivel de conservación.
+
+---
+
+### Tabla `Estatus`
+Define categorías oficiales de conservación:
+- Extinto  
+- Peligro Crítico  
+- Extinto en Estado Silvestre  
+- Datos Insuficientes  
+- No Evaluado
+
+---
+
+### Tabla `Características`
+Contiene atributos físicos como:
+- Peso  
+- Tamaño  
+- Patrón  
+- Tipo de piel  
+
+Separarla evita que la tabla `Raza` tenga demasiadas columnas y permite modificar atributos sin afectar otras entidades.
+
+---
+
+### Tabla `Requerimiento_Ambiental`
+Cada clasificación puede tener múltiples requerimientos, como:
+- Temperatura  
+- Humedad  
+- Iluminación  
+
+Si estos estuvieran en una sola fila, serían atributos multivaluados, lo que se evita con esta tabla.
+
+---
+
+### Tabla `Propietario`
+Permite registrar los dueños de los reptiles.
+
+---
+
+### Tabla `Mascota`
+Vincula reptiles específicos con sus propietarios.
+
+---
+
+## **RESTRICCIONES:**
+
+- **`NOT NULL`** :garantiza que los datos esenciales (nombre, clasificación, raza) siempre estén presentes.  
+- **`CHECK`** :evita valores inválidos (por ejemplo, peso negativo o sexo incorrecto).  
+- **`DEFAULT`** :asigna valores comunes automáticamente (`'Escamas'`, `fecha_registro = CURRENT_DATE`).
+
+---
+
+## **COMANDOS EN LINUX**
+
+A continuación se muestra el SQL que define las tablas y sus relaciones:
+
+```sql
+
+-- Tabla de Clasificación
+CREATE TABLE clasificacion (
+    id_clasif INT PRIMARY KEY,
+    clase_clasif VARCHAR(50) NOT NULL,
+    orden_clasif VARCHAR(50) NOT NULL,
+    suborden_clasif VARCHAR(50),
+    tipo_clasif VARCHAR(50) NOT NULL
+);
+
+-- Tabla de Estatus de Conservación
+CREATE TABLE estatus (
+    id_estatus INT PRIMARY KEY,
+    categoria VARCHAR(100) NOT NULL
+        CHECK (categoria IN ('Extinto', 'Extinto en Estado Silvestre', 'Peligro Crítico', 'Datos Insuficientes', 'No Evaluado'))
+);
+
+-- Tabla de Raza
+CREATE TABLE raza (
+    id_raza INT PRIMARY KEY,
+    id_clasificacion INT NOT NULL,
+    id_estatus INT,
+    nombre_comun VARCHAR(100) NOT NULL,
+    nombre_cientifico VARCHAR(100),
+    FOREIGN KEY (id_clasificacion) REFERENCES clasificacion(id_clasif),
+    FOREIGN KEY (id_estatus) REFERENCES estatus(id_estatus)
+);
+
+-- Tabla de Características
+CREATE TABLE caracteristicas (
+    id_caracteristica INT PRIMARY KEY,
+    id_raza INT NOT NULL,
+    tamano_tipico DECIMAL(5,2) CHECK (tamano_tipico > 0),
+    peso_tipico DECIMAL(6,2) CHECK (peso_tipico > 0),
+    patron VARCHAR(50) CHECK (patron IN ('Criptismo', 'Aposematismo', 'Exhibición')),
+    piel VARCHAR(50) DEFAULT 'Escamas' NOT NULL,
+    FOREIGN KEY (id_raza) REFERENCES raza(id_raza)
+);
+
+-- Tabla de Requerimientos Ambientales
+CREATE TABLE requerimiento_ambiental (
+    id_req INT PRIMARY KEY,
+    id_clasif INT NOT NULL,
+    factor_req VARCHAR(100) NOT NULL,
+    detalle_req TEXT NOT NULL,
+    FOREIGN KEY (id_clasif) REFERENCES clasificacion(id_clasif)
+);
+
+-- Tabla de Propietario
+CREATE TABLE Propietario (
+    id_prop INT PRIMARY KEY,
+    nombre_prop VARCHAR(100) NOT NULL,
+    telefono_prop VARCHAR(15),
+    direccion_prop VARCHAR(200)
+);
+
+-- Tabla de Mascota
+CREATE TABLE mascota (
+    id_mascota INT PRIMARY KEY,
+    nombre_mascota VARCHAR(100) NOT NULL,
+    edad_mascota INT CHECK (edad_mascota >= 0),
+    sexo_mascota CHAR(1) CHECK (sexo_mascota IN ('M','F')),
+    fecha_registro DATE DEFAULT CURRENT_DATE,
+    id_raza INT NOT NULL,
+    id_prop INT NOT NULL,
+    FOREIGN KEY (id_raza) REFERENCES raza(id_raza),
+    FOREIGN KEY (id_prop) REFERENCES propietario(id_prop)
+);
